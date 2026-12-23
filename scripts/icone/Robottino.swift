@@ -3,7 +3,8 @@ import AppKit
 /// App icon "Robottino" (25 November, the default since 1.30.86): the ROBOTTINO's head, front view, on a
 /// sky-blue tile. Same head as the menu-bar icon (HUD/RobotHeadIcon.swift) with the 3D model's details:
 /// helmet with visor brim, two pale stripes, fins, black screen with eyes and smile (no star, no ear discs: user, 25 November).
-/// Drawn on a 1024 grid, y up. `ios`: full square, no margin or shadow (iOS rounds it).
+/// Drawn on a 1024 grid, y up. `ios`: the same tile enlarged to the full square, no margin or shadow (iOS rounds it),
+/// so the head fills as much of the tile as on the Mac.
 enum RobottinoIcon {
     static func rgb(_ r: Double, _ g: Double, _ b: Double, _ a: Double = 1) -> CGColor {
         CGColor(srgbRed: r / 255, green: g / 255, blue: b / 255, alpha: a)
@@ -14,8 +15,14 @@ enum RobottinoIcon {
     }
 
     static func draw(in c: CGContext, ios: Bool) {
+        c.saveGState()
+        defer { c.restoreGState() }
+        if ios {
+            c.scaleBy(x: 1024.0 / 824, y: 1024.0 / 824)
+            c.translateBy(x: -100, y: -100)
+        }
         // Tile.
-        let tile = ios ? CGPath(rect: CGRect(x: 0, y: 0, width: 1024, height: 1024), transform: nil)
+        let tile = ios ? CGPath(rect: CGRect(x: 100, y: 100, width: 824, height: 824), transform: nil)
             : CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 185, cornerHeight: 185, transform: nil)
         c.saveGState()
         if !ios { c.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: CGColor(gray: 0, alpha: 0.45)) }

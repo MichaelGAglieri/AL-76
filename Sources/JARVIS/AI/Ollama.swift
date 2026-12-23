@@ -36,7 +36,9 @@ final class OllamaClient {
         return models.contains { ($0["name"] as? String) == model || ($0["model"] as? String) == model }
     }
 
-    static let contextLength = 12288
+    /// Instructions and the 100 tools alone take about 13,100 tokens (measured on 21 December 2026): with 12288
+    /// Ollama refused every request ("prompt is longer than the context length") and the local core never answered.
+    static let contextLength = 24576
     /// After how much idle time Ollama frees the model's RAM.
     var keepAlive = "5m"
 

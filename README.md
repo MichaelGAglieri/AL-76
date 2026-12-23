@@ -233,8 +233,10 @@ The ROS 2 bridge (`Resources/ros_bridge.py`) starts on the first request inside 
 
 ### iPhone and iPad app
 
-A second app, in `iPhone/`, with the same neural sphere as the HUD. It is a remote: Whisper, Claude, Gemma and
-the tools stay on the Mac; the phone carries your voice and shows the answers. You can say "Ehi Al" with
+A second app, in `iPhone/`, that works on its own: the fixed commands, iOS's own tools (calendar, reminders, timers,
+alarms, weather, study…) and an AI of your choice, Apple Intelligence on the device or Claude, ChatGPT or Gemini with
+your own API key. The link to the Mac is optional and adds what iOS does not allow: files, mail, printer, TV, robot.
+It shows the robottino when the 3D model is on the Mac that builds it, the neural sphere otherwise. You can say "Ehi Al" with
 the app open, tap or hold the microphone, type, or use Siri ("Hey Siri, talk to AL-76") and the Action button.
 
 - **Off by default.** Nothing listens on the network until you enable "iPhone app link" in the settings.

@@ -254,6 +254,7 @@ extension Assistant {
                           ["role": "assistant", "content": Self.visible(full)]])
         } catch {
             if Task.isCancelled { return }
+            Diagnostics.log("modello   \(cloud.name), errore: \(error.localizedDescription)")
             note(error.localizedDescription)
             think("✕ \(error.localizedDescription)")
             let login = CloudError.isLogin(error)
@@ -288,12 +289,19 @@ extension Assistant {
     }
 
     func timerFired(_ label: String, language lang: Language) {
+        // Without a name the label is "timer": "il timer timer è scaduto" (13 November).
+        let named = label.lowercased() != "timer" && !label.isEmpty
+        // Asleep with the lid closed nobody would hear it, and the speakers are off: said at the wake.
+        if SystemWatch.asleep {
+            let time = Date().formatted(date: .omitted, time: .shortened)
+            return initiative.alert(id: "timer/\(UUID().uuidString)", text: lang == .italian
+                ? "Signore, il timer\(named ? " per \(label)" : "") è scaduto alle \(time), mentre il Mac era in stop."
+                : "Sir, your timer\(named ? " for \(label)" : "") ended at \(time), while the Mac was asleep.")
+        }
         startStandaloneExchange()
         note("Timer scaduto: \(label)")
         NotificationCenter.default.post(name: .jarvisActivated, object: nil)
         speech.playChime(rising: false)
-        // Without a name the label is "timer": "il timer timer è scaduto" (13 November).
-        let named = label.lowercased() != "timer" && !label.isEmpty
         NotificationCenter.default.post(name: .robotSign, object: named ? "Timer finito:\n\(label)" : "Timer finito!")
         let text = lang == .italian ? (named ? "Signore, il timer per \(label) è scaduto." : "Signore, il timer è scaduto.")
             : (named ? "Sir, your timer for \(label) is done." : "Sir, your timer is done.")

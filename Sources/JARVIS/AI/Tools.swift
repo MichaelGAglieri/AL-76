@@ -1,31 +1,5 @@
 import Foundation
 
-/// An action that must be confirmed by voice before it runs (e.g. sending an email).
-struct PendingAction {
-    let summary: String
-    /// Only truly delicate actions (scripts, Shortcuts, memories): after the "yes"
-    /// Touch ID is needed too. Everything else is done by voice: JARVIS exists so you do not touch the Mac.
-    var secure = false
-    /// User rule (8 November 2026): the "yes" only for purchases, passwords and sending email
-    /// (plus robot moves the model judges dangerous). Without this the action runs at once.
-    var alwaysAsk = false
-    let run: () async -> String
-    /// To do if the user answers no: for example closing a window left open.
-    var onCancel: (() -> Void)?
-    /// The result is data for the model (a page to read): after the "yes" it goes back to the model with the
-    /// request it was for, it is not read aloud. 25 November: the raw English page was read for 2 minutes.
-    var forModel = false
-    /// The user's request the action was prepared for.
-    var request: String?
-}
-
-enum ToolOutcome {
-    case result(String)
-    case needsConfirmation(PendingAction)
-    /// An image (JPEG) to show the model, with a text note.
-    case image(Data, String)
-}
-
 /// The tools the model can use, with description and the code that runs them.
 @MainActor
 final class ToolBox {

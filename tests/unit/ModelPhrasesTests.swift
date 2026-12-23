@@ -25,6 +25,7 @@ struct ModelPhrasesTests {
     func withoutModel() throws {
         var phrases = Self.loadStore()
         for (phrase, tools) in Self.fromSessions() where phrases[phrase] == nil { phrases[phrase] = tools }
+        for (phrase, tools) in Self.fromRequestLog() where phrases[phrase] == nil { phrases[phrase] = tools }
         try Self.saveStore(phrases)
 
         var instant = 0, direct = 0
@@ -40,6 +41,21 @@ struct ModelPhrasesTests {
         if ProcessInfo.processInfo.environment["AL76_ELENCO"] == "1" {
             try (lines.joined(separator: "\n") + "\n").write(to: Self.local.appendingPathComponent("frasi_al_modello_esito.tsv"), atomically: true, encoding: .utf8)
         }
+    }
+
+    /// The requests answered by any model (Gemini, ChatGPT…), from AL-76's own log: the app keeps them for 30 days.
+    static func fromRequestLog() -> [String: String] {
+        let file = JarvisConfig.directory.appendingPathComponent("richieste.json")
+        guard let data = try? Data(contentsOf: file),
+              let entries = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [:] }
+        var found: [String: String] = [:]
+        for entry in entries where entry["road"] as? String == "modello" {
+            guard let text = entry["text"] as? String else { continue }
+            let phrase = text.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+            let tools = entry["tools"] as? [String] ?? []
+            if !phrase.isEmpty { found[phrase] = tools.isEmpty ? "-" : tools.prefix(4).joined(separator: ",") }
+        }
+        return found
     }
 
     /// phrase → the tools Claude used for it ("-" when it only answered).

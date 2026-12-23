@@ -113,6 +113,9 @@ struct JarvisConfig: Codable, Equatable {
     /// "Senza IA" (1.30.84): no language model at all, local or online. AL-76 answers only with the commands
     /// it knows; Whisper, the voice and the voiceprint stay (they are its ears and mouth, not a brain).
     var noAI = false
+    /// "Prima senza IA" (1.30.92): with the AI on, what AL-76 can do by itself it does by itself, also the
+    /// news, the briefing and the files, which until then went to the model because it tells them better.
+    var directFirst = true
     var claudeModel = "sonnet"
     /// Words Whisper must spell correctly (names, acronyms): they are given to it
     /// as context before every transcription. You can add your own.
@@ -229,6 +232,7 @@ struct JarvisConfig: Codable, Equatable {
         memoryUnloadBelow = try c.decodeIfPresent(Int.self, forKey: .memoryUnloadBelow) ?? d.memoryUnloadBelow
         brain = try c.decodeIfPresent(String.self, forKey: .brain) ?? d.brain
         noAI = try c.decodeIfPresent(Bool.self, forKey: .noAI) ?? d.noAI
+        directFirst = try c.decodeIfPresent(Bool.self, forKey: .directFirst) ?? d.directFirst
         claudeModel = try c.decodeIfPresent(String.self, forKey: .claudeModel) ?? d.claudeModel
         vocabulary = try c.decodeIfPresent(String.self, forKey: .vocabulary) ?? d.vocabulary
         userFullName = try c.decodeIfPresent(String.self, forKey: .userFullName) ?? d.userFullName

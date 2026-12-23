@@ -87,7 +87,7 @@ enum MacActions {
                        "calendario": "calendar", "promemoria": "reminders", "note": "notes", "musica": "music",
                        "posta": "mail", "foto": "photos", "messaggi": "messages", "terminale": "terminal",
                        "calcolatrice": "calculator", "mappe": "maps", "anteprima": "preview", "fusion": "autodesk fusion",
-                       "fusion 360": "autodesk fusion", "bambu": "bambustudio", "arduino": "arduino ide",
+                       "fusion 360": "autodesk fusion", "bambu": "bambustudio", "bambu lab": "bambustudio", "bambulab": "bambustudio", "bambu studio": "bambustudio", "arduino": "arduino ide",
                        "word": "microsoft word", "excel": "microsoft excel", "powerpoint": "microsoft powerpoint",
                        "power point": "microsoft powerpoint", "gpt": "chatgpt", "chat gpt": "chatgpt", "netflix": "home - netflix"]
         let query = name.lowercased().trimmingCharacters(in: .whitespaces)

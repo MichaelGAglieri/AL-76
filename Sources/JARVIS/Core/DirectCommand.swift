@@ -59,11 +59,25 @@ enum DirectCommand: Equatable {
     /// "Quali app ho aperte?" (1.30.87).
     case runningApps
 
+    // 1.30.92, in DirectCommand+Study.swift.
+    /// "Nel resoconto scrivi …"; `stopping`: "interrompi lo studio, nel resoconto scrivi …".
+    case report(text: String, stopping: Bool)
+    case deleteCurrentSession
+    case startEarlier(name: String, minutesAgo: Int)
+    /// Study already done today; end nil = now.
+    case logStudy(name: String, minutes: Int, end: Date?)
+    case studyGoal(subject: String, hours: Int)
+    /// "Come va lo studio di fisica?"
+    case studyOf(String)
+    case alarm(Date)
+    case findFiles(query: String, kind: String)
+
     enum BookletQuestion: Equatable { case passed, missing(year: Int?), average, credits }
     enum NewsRequest: Equatable { case latest, more, recap }
 
     static func parse(_ said: String) -> DirectCommand? {
         let raw = PhraseDictionary.apply(said)
+        if let study = studyDetails(raw) { return study }
         switch parseLowercased(raw) {
         // Titles keep the capitals he used ("Chiamare Marco"): the rules work on lowercase text.
         case .reminder(let title, let due): return .reminder(title: capitals(title, from: raw), due: due)
@@ -85,6 +99,7 @@ enum DirectCommand: Equatable {
         if let incomplete = incomplete(text) { return incomplete }
         if let booklet = booklet(text) { return booklet }
         if let found = news(text) ?? runningApps(text) { return found }
+        if let found = alarm(text) ?? findFiles(text) { return found }
         return session(text) ?? study(text) ?? mail(text) ?? agenda(text) ?? create(text) ?? weather(text) ?? system(text) ?? arithmetic(text)
             ?? folder(text) ?? song(text)
     }
@@ -105,13 +120,13 @@ enum DirectCommand: Equatable {
     }
 
     /// The groups of the first match of the whole sentence, or nil.
-    private static func match(_ text: String, _ pattern: String) -> [String]? {
+    static func match(_ text: String, _ pattern: String) -> [String]? {
         guard let regex = try? NSRegularExpression(pattern: "^(?:" + pattern + ")$"),
               let found = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
         return (0..<found.numberOfRanges).map { Range(found.range(at: $0), in: text).map { String(text[$0]) } ?? "" }
     }
 
-    private static func title(_ name: String) -> String {
+    static func title(_ name: String) -> String {
         name.split(separator: " ").map { word in
             ["di", "del", "della", "e", "dei", "a"].contains(String(word)) ? String(word) : word.prefix(1).uppercased() + word.dropFirst()
         }.joined(separator: " ")
@@ -175,6 +190,8 @@ enum DirectCommand: Equatable {
             || match(text, "(?:quanto|quanto tempo) (?:e|è) passato dall'inizio(?: della sessione)?(?: .+)?|da quanto (?:tempo )?(?:studio|sto studiando)") != nil {
             return .studyReport(period: period(text))
         }
+        if match(text, "(?:come va lo studio )?(?:(?:che )?cosa|quale materia) mi consigli di studiare(?: adesso| ora| oggi)?") != nil { return .studyPlan }
+        if let m = match(text, "come va lo studio (?:di|del|della) (.+)"), m[1].split(separator: " ").count <= 4 { return .studyOf(title(m[1])) }
         if match(text, "come va lo studio|cosa (?:devo )?studi(?:o|are) oggi|(?:che )?cosa studio oggi|piano di studio|dimmi il piano di studio|quanto manca all'esame(?: .+)?|quando (?:ho|e|è) l'esame(?: .+)?|a che punto sono con lo studio") != nil {
             return .studyPlan
         }
@@ -201,7 +218,7 @@ enum DirectCommand: Equatable {
         if match(text, "quante \(mail)(?: nuove| non lette| da leggere)?(?: ho| ci sono| mi sono arrivate| sono arrivate)?(?: non lette| nuove| da leggere)?") != nil { return .mailCount }
         if match(text, "(?:ho|ci sono|sono arrivate|e arrivata|è arrivata)(?: delle| della| qualche| nuove)? ?(?:nuove |nuova )?\(mail)(?: nuove| nuova| importanti| non lette| da leggere)*") != nil
             || match(text, "(?:quali|che) (?:sono le )?\(mail)(?: importanti| nuove)?(?: ho| che ho| ci sono)?") != nil
-            || match(text, "(?:leggimi|dimmi|controlla|guarda)(?: le| la)?(?: ultime| nuove)?(?: \\w+)? \(mail)(?: importanti| nuove| non lette)?") != nil
+            || match(text, "(?:leggimi|leggi|dimmi|controlla|guarda)(?: le| la)?(?: ultime| nuove)?(?: \\w+)? \(mail)(?: importanti| nuove| non lette)?") != nil
             || match(text, "(?:\\p{L}{1,3} )?\(mail) (?:importanti|nuove)") != nil {   // "on mail importanti": a misheard "ho"
             return .mail
         }
@@ -236,7 +253,7 @@ enum DirectCommand: Equatable {
             return .recordExam(name: m[1], grade: nil)
         }
         let year = #"(?: (?:del|nel|per il) (primo|secondo|terzo|1°?|2°?|3°?) anno)?"#
-        if let m = match(text, #"(?:che|quali|quanti) esami (?:mi mancano|mi restano|devo (?:ancora )?(?:dare|fare|sostenere)|ho (?:ancora )?da dare|restano|ci sono da dare)(?: ancora)?\#(year)|(?:cosa|che cosa) mi manca (?:per (?:la )?laurea|da dare)\#(year)"#) {
+        if let m = match(text, #"(?:che|quali|quanti|quante) (?:esami|materie) (?:mi mancano|mi restano|devo (?:ancora )?(?:dare|fare|sostenere)|ho (?:ancora )?da dare|restano|ci sono da dare)(?: ancora)?(?: (?:per|alla) (?:la |mia |la mia )?laurea)?\#(year)|(?:cosa|che cosa) mi manca (?:per (?:la )?laurea|da dare)\#(year)"#) {
             let word = m.dropFirst().first { !$0.isEmpty } ?? ""
             let years = ["primo": 1, "1": 1, "1°": 1, "secondo": 2, "2": 2, "2°": 2, "terzo": 3, "3": 3, "3°": 3]
             return .booklet(.missing(year: years[word]))
@@ -554,6 +571,7 @@ enum DirectCommand: Equatable {
             if text.hasPrefix("Il piano di studio è vuoto") { return "Il piano di studio è vuoto: mi dica una materia, la data dell'esame e quante ore a settimana." }
             let lines = text.components(separatedBy: "\n").dropFirst().map { $0.hasPrefix("- ") ? String($0.dropFirst(2)) + "." : $0 }
             return lines.joined(separator: " ")
+        case .studyOf(let subject): return planLines(text, about: subject)
         case .news(let request): return spokenNews(text, more: request == .more)
         case .runningApps:
             let names = text.replacingOccurrences(of: "App aperte: ", with: "").components(separatedBy: ", ").filter { !$0.isEmpty && $0 != "AL-76" }
@@ -712,7 +730,7 @@ enum DirectCommand: Equatable {
         // For sums said in words, "quanto fa dodici per dodici" (1.30.87).
         "zero": 0, "sessanta": 60, "settanta": 70, "ottanta": 80, "novanta": 90, "cento": 100, "mille": 1000]
 
-    private static func number(_ word: String) -> Int? { Int(word) ?? numberWords[word] }
+    static func number(_ word: String) -> Int? { Int(word) ?? numberWords[word] }
 
     /// A moment in the past said in words: "alle 17", "alle 5 e mezza", "verso le 16:40", "mezz'ora fa",
     /// "20 minuti fa", "un'ora e mezza fa". The most recent such moment not in the future; nil if none.

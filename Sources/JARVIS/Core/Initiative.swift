@@ -121,7 +121,8 @@ final class Initiative {
         if c.alertStudy { checkStudy(now) }
         checkForgottenStudy(now, quiet: inQuietHours(c))
         checkStudySummary(now, hour: c.studySummaryHour)
-        if c.alertBattery { checkBattery(now) }
+        // Asleep, the alert would expire unheard and not come back: checked at the wake instead.
+        if c.alertBattery, !SystemWatch.asleep { checkBattery(now) }
         deliver()
     }
 

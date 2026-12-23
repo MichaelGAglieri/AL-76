@@ -80,8 +80,23 @@ final class TypeBar: NSObject {
                 }
             })
         }
+        // 27 November: after the lid was closed and opened the bar stayed half off the display until the robot
+        // moved. Displays changed, display woken, another Space: it goes back to its place.
+        observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
+                                                                object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.anchorChanged() }
+        })
+        for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.didWakeNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in self?.anchorChanged() }
+            })
+        }
         // Answers and work in progress count as use: it does not leave in the middle of an answer.
-        assistant.$state.map(\.wireStateIsIdle).removeDuplicates().sink { [weak self] _ in self?.touch() }.store(in: &watchers)
+        // A new answer also checks again whether the robot can show it (it hides over full-screen apps).
+        assistant.$state.map(\.wireStateIsIdle).removeDuplicates().sink { [weak self] _ in
+            self?.touch()
+            self?.checkAnswerPlace()
+        }.store(in: &watchers)
     }
 
     var isVisible: Bool { panel?.isVisible ?? false }
@@ -100,6 +115,10 @@ final class TypeBar: NSObject {
         self.panel = panel
         place()
         panel.alphaValue = 1
+        // Same care as the robot's bubble: after a sleep it could come back in no Space (27 November).
+        let behavior = panel.collectionBehavior
+        panel.collectionBehavior = []
+        panel.collectionBehavior = behavior
         panel.makeKeyAndOrderFront(nil)
         model.focus += 1
         touch()
@@ -169,7 +188,7 @@ final class TypeBar: NSObject {
         followed = anchor.window
         isHUD = anchor.isHUD
         // Hanging from the ROBOTTINO, the answer comes out of its mouth in a speech bubble instead of under the bar.
-        model.answerInBubble = !anchor.isHUD && (anchor.window.contentView is RobotNucleusView)
+        model.answerInBubble = Self.robotShows(anchor)
         let target = anchor.window.frame
         let area = (anchor.window.screen ?? NSScreen.main)?.visibleFrame ?? target
         var x = target.midX - contentSize.width / 2
@@ -186,6 +205,19 @@ final class TypeBar: NSObject {
         top = min(max(top, area.minY + contentSize.height + 4), area.maxY - 2)
         panel.setFrame(NSRect(x: x, y: top - contentSize.height, width: contentSize.width, height: contentSize.height), display: true)
         model.above = above
+    }
+
+    /// The robot can say the answer only while it is really on screen: over a full-screen app it hides
+    /// (alpha 0) or stays out of that Space, and the answer then goes under the bar as with the satellite.
+    private static func robotShows(_ anchor: Anchor) -> Bool {
+        !anchor.isHUD && anchor.window.contentView is RobotNucleusView
+            && anchor.window.alphaValue > 0.01 && anchor.window.isOnActiveSpace
+    }
+
+    private func checkAnswerPlace() {
+        guard isVisible, let anchor = anchor() else { return }
+        let inBubble = Self.robotShows(anchor)
+        if inBubble != model.answerInBubble { model.answerInBubble = inBubble }
     }
 
     /// The content changed height (answer shown, longer text): the edge towards the anchor stays still.

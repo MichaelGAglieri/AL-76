@@ -321,6 +321,7 @@ extension Assistant {
                 ? "Mi scusi, signore, il mio nucleo locale non risponde."
                 : "Apologies, sir, my local core is not responding."
             reply = message
+            Diagnostics.log("modello   nucleo locale, errore: \(error.localizedDescription)")
             note(error.localizedDescription)
             think("✕ \(error.localizedDescription)")
             speakSentence(message, lang)

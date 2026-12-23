@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import Foundation
 
 /// Web search, page reading and weather: free services without API keys.
@@ -83,6 +85,7 @@ enum WebActions {
         return ns.substring(with: best.range)
     }
 
+    #if os(macOS)   // the iPhone app shares the rest of this file and opens links its own way
     @MainActor
     static func openURL(_ args: [String: Any]) -> String {
         guard var link = args.string("url") else { return "URL mancante" }
@@ -155,6 +158,7 @@ enum WebActions {
         return "Scaricato \(repo) in \(target.path) (\(size.out.split(separator: "\t").first.map(String.init) ?? "?"))."
             + (readme.map { " C'è un \($0): leggilo con read_code se chiede cosa contiene o come si usa." } ?? "") + " Nothing was installed or run."
     }
+    #endif
 
     /// For the robottino's clothes (1.30.90): tomorrow's highest chance of rain, the temperature now and whether
     /// the sky is clear now (wttr.in code 113), from the same service and place as `weather`. nil if it fails.

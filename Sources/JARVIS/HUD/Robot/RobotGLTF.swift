@@ -1,6 +1,10 @@
 // A minimal glTF 2.0 loader for SceneKit: separate .gltf + .bin, triangle meshes, node matrices or TRS,
 // metallic-roughness materials with textures (downscaled on load). Enough for the companion model.
+#if os(macOS)
 import AppKit
+#else
+import UIKit   // the iPhone app shares this file: NSColor and NSFont come from iPhone/JARVISPhone/RobotShim.swift
+#endif
 import SceneKit
 import ImageIO
 
@@ -104,7 +108,7 @@ enum RobotGLTF {
             let node = SCNNode()
             node.name = n["name"] as? String
             if let m = n["matrix"] as? [Double] {
-                let f = m.map { CGFloat($0) }
+                let f = m.map { SCNFloat($0) }
                 node.transform = SCNMatrix4(m11: f[0], m12: f[1], m13: f[2], m14: f[3], m21: f[4], m22: f[5], m23: f[6], m24: f[7],
                                             m31: f[8], m32: f[9], m33: f[10], m34: f[11], m41: f[12], m42: f[13], m43: f[14], m44: f[15])
             } else {

@@ -12,7 +12,8 @@ final class AudioLevels {
     var voice: Float = 0
 }
 
-/// On the phone the assistant is only a remote: models and tools live on the Mac.
+/// The assistant on the phone. It answers by itself (Assistant+Local.swift) and, when it can reach the Mac,
+/// it is also its remote: this file holds state, voice and the link to the Mac.
 /// It has the same name as the Mac's because `ReactorView` is the same file.
 @MainActor
 final class Assistant: ObservableObject {
@@ -49,7 +50,7 @@ final class Assistant: ObservableObject {
         case elsewhere
     }
 
-    @Published private(set) var state: State = .booting("") {
+    @Published var state: State = .idle {
         didSet {
             guard state != oldValue else { return }
             // While JARVIS works or speaks the screen stays on: locking would lose the voice.
@@ -75,8 +76,8 @@ final class Assistant: ObservableObject {
     @Published private(set) var dictating = false {
         didSet { if dictating != oldValue { updateEar() } }
     }
-    @Published private(set) var heard = ""
-    @Published private(set) var reply = ""
+    @Published var heard = ""
+    @Published var reply = ""
     @Published var notice = ""
     /// Locked at every opening: from afar the phone commands the Mac, so its owner is needed.
     @Published private(set) var locked = true
@@ -115,18 +116,32 @@ final class Assistant: ObservableObject {
     let privacyMode = false
     let levels = AudioLevels()
 
-    private let audio: PhoneAudio
+    // The autonomous part (Assistant+Local.swift).
+    let tools = PhoneTools()
+    lazy var brain = PhoneBrain(tools: tools)
+    let voice = PhoneVoice()
+    /// A request is being answered here: the Mac's state does not cover it.
+    var localBusy = false
+    var localTask: Task<Void, Never>?
+    var question: (LocalQuestion, Date)?
+    var lastAnswer = ""
+    /// Answers said aloud, or only written.
+    @Published var speaks = UserDefaults.standard.object(forKey: "speaks") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(speaks, forKey: "speaks") }
+    }
+
+    let audio: PhoneAudio
     private var channel: PhoneChannel?
     private var browser: NWBrowser?
     private var found: NWEndpoint?
-    private var remoteState: State = .idle
+    private(set) var remoteState: State = .idle
     private var active = false
     private var attempts = 0
     private var otherTurn = 0
     private var searchHint: DispatchWorkItem?
     private var retry: DispatchWorkItem?
     private var fallback: DispatchWorkItem?
-    private let test = TestOptions()
+    let test = TestOptions()
 
     private(set) var code = Keychain.read("code") ?? ""
     private(set) var host = UserDefaults.standard.string(forKey: "host") ?? ""
@@ -134,7 +149,7 @@ final class Assistant: ObservableObject {
     private var outsideHost = UserDefaults.standard.string(forKey: "outsideHost") ?? ""
 
     var isPaired: Bool { PhoneLink.isValid(code) }
-    var isBusy: Bool { state != .idle && link != .unpaired && link != .searching && link != .elsewhere }
+    var isBusy: Bool { state != .idle }
     var isConnected: Bool { if case .connected = link { return true } else { return false } }
 
     init() {
@@ -144,7 +159,8 @@ final class Assistant: ObservableObject {
             host = test.host ?? host
         }
         link = isPaired ? .searching : .unpaired
-        if test.code != nil { locked = false }
+        if test.code != nil || test.alone { locked = false }
+        setUpLocal()
         audio.onBuffer = { [ear] buffer in ear.feed(buffer) }
         audio.onLevel = { [weak self] db, seconds in
             MainActor.assumeIsolated { self?.heardLevel(db, seconds) }
@@ -190,7 +206,7 @@ final class Assistant: ObservableObject {
         // Without even a passcode on the phone there is nothing to ask.
         guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &problem) else {
             locked = false
-            connect()
+            ready()
             return
         }
         unlocking = true
@@ -199,8 +215,16 @@ final class Assistant: ObservableObject {
             unlocking = false
             guard passed else { return }
             locked = false
-            connect()
+            ready()
         }
+    }
+
+    /// Unlocked and in front: it listens at once, the Mac is looked for meanwhile.
+    private func ready() {
+        updateEar()
+        listenIfAsked()
+        connect()
+        if test.alone { test.connected(self) }
     }
 
     // MARK: Pairing
@@ -231,6 +255,8 @@ final class Assistant: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "outsideHost")
         heard = ""
         reply = ""
+        remoteState = .idle
+        if !localBusy { state = .idle }
         link = .unpaired
     }
 
@@ -238,7 +264,7 @@ final class Assistant: ObservableObject {
 
     func becameActive() {
         active = true
-        if locked { unlock() } else { connect() }
+        if locked { unlock() } else { ready() }
     }
 
     func takeOver() {
@@ -249,10 +275,10 @@ final class Assistant: ObservableObject {
 
     func wentToBackground() {
         active = false
-        if test.code == nil { locked = true }
+        if test.code == nil, !test.alone { locked = true }
         cancelTalking()
+        cancelLocal()
         updateEar()
-        audio.stopPlaying()
         disconnect()
     }
 
@@ -260,7 +286,6 @@ final class Assistant: ObservableObject {
         guard active, !locked, isPaired, channel == nil else { return }
         if link == .elsewhere { notice = "" }
         if link != .refused { link = .searching }
-        if !isBusy { state = .booting("") }
         attempts += 1
         scheduleSearchHint()
         guard let port = NWEndpoint.Port(rawValue: PhoneLink.port) else { return }
@@ -400,15 +425,19 @@ final class Assistant: ObservableObject {
     private func closed(_ old: PhoneChannel, _ error: NWError?) {
         guard channel === old else { return }
         channel = nil
-        audio.stopPlaying()
-        cancelTalking()
+        remoteState = .idle
+        // A request being answered here goes on without the Mac.
+        if !localBusy {
+            audio.stopPlaying()
+            if !talking { state = .idle }
+        }
         test.log("scollegato: \(error.map { "\($0)" } ?? "nessun errore")")
         if case .tls = error {
             link = .refused
         } else if link != .refused, link != .elsewhere {
             link = .searching
         }
-        state = .booting("")
+        updateEar()
         // The Mac may have changed address: start again by looking for it.
         browser?.cancel()
         browser = nil
@@ -438,9 +467,9 @@ final class Assistant: ObservableObject {
         case .state:
             let new = Self.state(message.text)
             remoteState = new
-            if !talking { state = new }
+            if !talking, !localBusy { state = new }
             test.log("stato \(message.text ?? "")")
-            if new == .idle { test.becameIdle(self) } else { test.becameBusy() }
+            if !localBusy { if new == .idle { test.becameIdle(self) } else { test.becameBusy() } }
         case .heard:
             heard = message.text ?? ""
             test.log("capito: \(heard)")
@@ -534,16 +563,33 @@ final class Assistant: ObservableObject {
 
     func send(text: String) {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !clean.isEmpty, isConnected else { return }
-        notice = ""
-        audio.stopPlaying()
-        channel?.send(PhoneMessage(.command, text: clean))
+        guard !clean.isEmpty else { return }
+        ask(clean, spoken: false)
     }
 
     func stop() {
         if talking { return cancelListening() }
-        audio.stopPlaying()
+        cancelLocal()
         channel?.send(PhoneMessage(.stop))
+    }
+
+    /// Leaves the request in progress here and silences the voice.
+    /// `next`: another request follows at once, so the state does not pass through waiting.
+    func cancelLocal(next: Bool = false) {
+        localTask?.cancel()
+        localTask = nil
+        audio.stopPlaying()
+        guard localBusy else { return }
+        localBusy = false
+        if !talking, !next { state = remoteState }
+    }
+
+    func sendToMac(_ command: String) {
+        channel?.send(PhoneMessage(.command, text: command))
+    }
+
+    func sendToMac(_ samples: [Float]) {
+        channel?.send(PhoneClip(id: 0, sampleRate: 16_000, samples: samples))
     }
 
     // MARK: Speaking
@@ -566,7 +612,7 @@ final class Assistant: ObservableObject {
     }
 
     func startTalking() {
-        guard isConnected, !talking else { return }
+        guard !talking else { return }
         notice = ""
         pressed = true
         Task {
@@ -575,7 +621,7 @@ final class Assistant: ObservableObject {
                 return
             }
             guard pressed || Date().timeIntervalSince(pressStart) < 0.6 else { return }
-            audio.stopPlaying()
+            cancelLocal()
             do {
                 try audio.startRecording()
                 audio.playChime(loud: false)
@@ -604,10 +650,11 @@ final class Assistant: ObservableObject {
             test.log("nulla da mandare")
             return
         }
+        test.log("frase di \(String(format: "%.1f", Double(samples.count) / 16_000)) s")
+        guard dictating else { return transcribe(samples) }
         // While dictating the Mac only writes and stays idle: listening goes on at once for the next phrase.
-        state = dictating ? remoteState : .transcribing
-        test.log("mando la frase: \(String(format: "%.1f", Double(samples.count) / 16_000)) s")
-        channel?.send(PhoneClip(id: 0, sampleRate: 16_000, samples: samples))
+        state = remoteState
+        sendToMac(samples)
     }
 
     /// Tap on the reactor while listening: it was not for JARVIS, nothing is sent.
@@ -636,7 +683,7 @@ final class Assistant: ObservableObject {
 
     /// Listens only with the app in front, unlocked, connected and with JARVIS idle.
     private func updateEar() {
-        let wanted = (earEnabled || dictating) && active && !locked && isConnected && !talking && state == .idle
+        let wanted = (earEnabled || dictating) && active && !locked && !talking && state == .idle
         guard wanted else {
             // During the wake-up recognition is still needed, to hear "annulla".
             if !(talking && heardWake) {
@@ -689,7 +736,7 @@ final class Assistant: ObservableObject {
             if WakeWord.wantsCancel(tail) { cancelListening() } else { gate?.markSpeech() }
             return
         }
-        guard !talking, state == .idle, isConnected else { return }
+        guard !talking, state == .idle else { return }
         test.log("sveglia: \(text)")
         wake(said: !tail.isEmpty)
     }
@@ -704,7 +751,7 @@ final class Assistant: ObservableObject {
             return
         }
         notice = ""
-        audio.stopPlaying()
+        cancelLocal()
         if chime { audio.playChime(loud: true) }
         gate = SilenceGate(ignore: chime ? 0.45 : 0)
         if said { gate?.markSpeech() }
@@ -712,6 +759,12 @@ final class Assistant: ObservableObject {
         talking = true
         state = .listening
         ear.restart()
+    }
+
+    /// After a question of AL-76's: the answer needs no "Ehi Al".
+    func listenAgain() {
+        guard active, !locked, !talking, !audio.isMuted else { return }
+        wake(said: false)
     }
 
     private func heardLevel(_ db: Float, _ seconds: Double) {
@@ -724,7 +777,7 @@ final class Assistant: ObservableObject {
     }
 
     private func listenIfAsked() {
-        guard Self.listenWhenReady, isConnected, !locked, !talking else { return }
+        guard Self.listenWhenReady, active, !locked, !talking else { return }
         Self.listenWhenReady = false
         pressStart = Date()
         startTalking()

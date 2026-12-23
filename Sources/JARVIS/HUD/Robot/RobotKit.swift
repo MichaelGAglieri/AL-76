@@ -3,7 +3,11 @@
 // The model is not part of JARVIS: it is a glTF file the user puts in Application Support/JARVIS/Companion
 // (the one approved is "Mini Robot" by Onur on Sketchfab, CC-BY 4.0). The rig uses that model's part names.
 // Built from the preview in tests/companion/robot, where every pose was checked.
+#if os(macOS)
 import AppKit
+#else
+import UIKit   // the iPhone app shares this file: NSColor and NSFont come from iPhone/JARVISPhone/RobotShim.swift
+#endif
 import SceneKit
 
 enum RobotKit {
@@ -41,6 +45,17 @@ static let star = image(64) { c in
     c.fillPath()
 }
 
+#if !os(macOS)
+static func studio() -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: 512, height: 256)).image { context in
+        let g = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [CGColor(gray: 0.97, alpha: 1), CGColor(srgbRed: 0.5, green: 0.56, blue: 0.66, alpha: 1),
+                                                                                        CGColor(srgbRed: 0.08, green: 0.09, blue: 0.13, alpha: 1)] as CFArray, locations: [0, 0.5, 1])!
+        context.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+        context.cgContext.setFillColor(CGColor(gray: 1, alpha: 0.95))
+        context.fill(CGRect(x: 150, y: 41, width: 80, height: 40))   // y down here: the same lamp as on the Mac
+    }
+}
+#else
 static func studio() -> NSImage {
     let size = NSSize(width: 512, height: 256)
     let img = NSImage(size: size)
@@ -52,6 +67,7 @@ static func studio() -> NSImage {
     img.unlockFocus()
     return img
 }
+#endif
 
 static func glowMaterial(_ contents: Any, _ color: NSColor = .white) -> SCNMaterial {
     let m = SCNMaterial()
@@ -86,7 +102,7 @@ static func splitByX(_ holder: SCNNode) -> (SCNNode, SCNNode) {
     var neg: [UInt32] = [], pos: [UInt32] = []
     for t in stride(from: 0, to: indices.count, by: 3) {
         let c = (positions[Int(indices[t])] + positions[Int(indices[t + 1])] + positions[Int(indices[t + 2])]) / 3
-        let x = CGFloat(c.x) * w.m11 + CGFloat(c.y) * w.m21 + CGFloat(c.z) * w.m31 + w.m41
+        let x = c.x * Float(w.m11) + c.y * Float(w.m21) + c.z * Float(w.m31) + Float(w.m41)
         if x < 0 { neg += indices[t...t + 2] } else { pos += indices[t...t + 2] }
     }
     func half(_ idx: [UInt32]) -> SCNNode {
@@ -135,7 +151,12 @@ final class Thruster {
         glow.constraints = [SCNBillboardConstraint()]
         glow.position = SCNVector3(0, -0.02 * size, 0)
         node.addChildNode(glow)
+        #if os(macOS)
         style(.fire)
+        #else
+        // On the phone the flames are always blue, from the start: iOS keeps the colour a running system began with.
+        style(.ion)
+        #endif
     }
 
     func style(_ s: FlameStyle) {
@@ -168,7 +189,7 @@ enum FaceMap {
     static let origin = CGPoint(x: 0.33, y: 0.376), width: CGFloat = 0.2, pixels = 256
     static let r: CGFloat = 0.0145   // eye radius, in texture units
     static var transform: SCNMatrix4 {
-        SCNMatrix4Mult(SCNMatrix4MakeTranslation(-origin.x, -origin.y, 0), SCNMatrix4MakeScale(1 / width, 1 / width, 1))
+        SCNMatrix4Mult(SCNMatrix4MakeTranslation(SCNFloat(-origin.x), SCNFloat(-origin.y), 0), SCNMatrix4MakeScale(SCNFloat(1 / width), SCNFloat(1 / width), 1))
     }
 }
 
@@ -455,7 +476,7 @@ final class Robot {
         for (leg, x) in [(legNeg, -0.11), (legPos, 0.11)] as [(SCNNode, CGFloat)] {
             let t = Thruster(size: 0.6)
             leg.addChildNode(t.node)
-            t.node.setWorldTransform(SCNMatrix4MakeTranslation(x, -0.01, 0))
+            t.node.setWorldTransform(SCNMatrix4MakeTranslation(SCNFloat(x), -0.01, 0))
             feet.append(t)
         }
 
@@ -538,13 +559,13 @@ final class Robot {
     /// Measured on the model: raised sideways past 2.2 rad the hand reaches the head and the ear; brought inwards
     /// past the hanging line it goes into the chest, unless the arm is held well forward (then down to -0.35).
     static func armLimit(_ e: SCNVector3, side: CGFloat) -> SCNVector3 {
-        var z = e.z * side                       // outward raise, in the +x arm's terms
-        let forward = -e.x                       // positive when the arm is brought forward
+        var z = CGFloat(e.z) * side                       // outward raise, in the +x arm's terms
+        let ex = CGFloat(e.x), forward = -ex                       // positive when the arm is brought forward
         z = min(z, 2.2)
         z = max(z, forward > 0.4 ? -0.35 : 0.06)
         // Raised high, it may not also swing back or far forward (shoulder pads and the backpack).
-        let x = z > 1.2 ? max(min(e.x, 0.25), -0.6) : max(min(e.x, 0.6), -1.3)
-        return SCNVector3(x, e.y, z * side)
+        let x = z > 1.2 ? max(min(ex, 0.25), -0.6) : max(min(ex, 0.6), -1.3)
+        return SCNVector3(x, CGFloat(e.y), z * side)
     }
 
     static let stepRate: CGFloat = 3.6, stepSwing: CGFloat = 0.2, legLength: CGFloat = 0.56
@@ -559,7 +580,7 @@ final class Robot {
             return head.presentation.convertPosition(SCNVector3(cos(a) * 0.29, 0.21, sin(a) * 0.27), to: nil)
         }
     }
-    var facing: CGFloat { spin.eulerAngles.y }
+    var facing: CGFloat { CGFloat(spin.eulerAngles.y) }
 
     func flames(_ s: FlameStyle) { (thrusters + feet).forEach { $0.style(s) } }
 
@@ -606,7 +627,7 @@ final class Robot {
         if pirouette { yaw += (spinT - 20) / 1.4 * 2 * .pi }
         if happySpin { yaw += t - partyAt > 0.2 && t - partyAt < 1.3 ? (t - partyAt - 0.2) / 1.1 * 2 * .pi : t.truncatingRemainder(dividingBy: 4) / 1.1 * 2 * .pi }
         yaw *= 1 - signK   // the sign faces the screen
-        spin.eulerAngles.y = yaw
+        spin.eulerAngles.y = SCNFloat(yaw)
         tilt.eulerAngles = SCNVector3(ease("lean", listen ? 0.14 : sleep ? 0.08 : speak ? 0.05 : 0) + sin(t * 0.9) * 0.025 * (1 - w) + 0.06 * w - stretchK * 0.1 - yawnK * 0.05,
                                       0, ease("side", -lean * 0.6, 0.08) + sin(t * 0.7) * 0.03 * (1 - g) + (think ? sin(t * 0.55 + 0.6) * 0.05 : 0)
                                           + sin(phase) * 0.035 * w)
@@ -639,10 +660,10 @@ final class Robot {
         // The shows, over everything else.
         for (k, x, zPos, zNeg) in [(stretchK, 0.1, 2.15 + sin(t * 3) * 0.04, -2.15), (signK, 0.05, 2.0, -2.0),
                                    (startleK, -0.2, 1.1, -1.1)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] where k > 0 {
-            pos = SCNVector3(RobotKit.mix(pos.x, x, k), 0, RobotKit.mix(pos.z, zPos, k))
-            neg = SCNVector3(RobotKit.mix(neg.x, x, k), 0, RobotKit.mix(neg.z, zNeg, k))
+            pos = SCNVector3(RobotKit.mix(CGFloat(pos.x), x, k), 0, RobotKit.mix(CGFloat(pos.z), zPos, k))
+            neg = SCNVector3(RobotKit.mix(CGFloat(neg.x), x, k), 0, RobotKit.mix(CGFloat(neg.z), zNeg, k))
         }
-        neg = SCNVector3(RobotKit.mix(neg.x, -1.3, yawnK), 0, RobotKit.mix(neg.z, 0.3, yawnK))   // a hand in front of the yawn
+        neg = SCNVector3(RobotKit.mix(CGFloat(neg.x), -1.3, yawnK), 0, RobotKit.mix(CGFloat(neg.z), 0.3, yawnK))   // a hand in front of the yawn
         armPos.eulerAngles = Self.armLimit(pos, side: 1)
         armNeg.eulerAngles = Self.armLimit(neg, side: -1)
         // Legs dangle, out of step.
@@ -651,8 +672,8 @@ final class Robot {
         legPos.eulerAngles = SCNVector3((0.12 + sin(t * 1.7 + 2.2) * dangle) * (1 - g) - legSwing, 0, 0.04)
         // Ears: perk forward to listen, droop asleep, wiggle for joy.
         let ear = ease("ear", listen ? 0.4 : sleep ? -0.3 : 0) + startleK * 0.5
-        earNeg.eulerAngles.x = ear + (happy ? sin(t * 12) * 0.25 : sin(t * 2.1) * 0.04)
-        earPos.eulerAngles.x = ear + (happy ? sin(t * 12 + 1.5) * 0.25 : sin(t * 2.3 + 1) * 0.04)
+        earNeg.eulerAngles.x = SCNFloat(ear + (happy ? sin(t * 12) * 0.25 : sin(t * 2.1) * 0.04))
+        earPos.eulerAngles.x = SCNFloat(ear + (happy ? sin(t * 12 + 1.5) * 0.25 : sin(t * 2.3 + 1) * 0.04))
 
         // Thrusters: steady, pulsing with the voice, low asleep, sputtering on error.
         let sputter: CGFloat = error ? (sin(t * 23) + sin(t * 37) > 0.4 ? 1 : 0.08) : 1
@@ -724,6 +745,8 @@ static func voiceLevel(_ t: CGFloat) -> CGFloat { max(0, 0.5 + 0.5 * sin(t * 13)
 
 
 // MARK: - Speech bubble
+
+#if os(macOS)
 
 /// A comic speech bubble beside the head, its tail pointing at the mouth; the text types itself in.
 /// The bubble and the tail's tip are placed each frame by `Bubble.update`: the tip always sits at the mouth's
@@ -838,7 +861,7 @@ final class BubbleView: NSView {
 }
 
 final class Bubble {
-    let panel: NSPanel
+    private(set) var panel: NSPanel
     let view = BubbleView(frame: .zero)
     private var full = "", typed = 0
     private var started: CGFloat = 0, finished: CGFloat = 0
@@ -846,7 +869,11 @@ final class Bubble {
     private var side: Bool?   // true: bubble on the right of the mouth; changes only when it no longer fits
 
     init() {
-        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel = Self.makePanel(view)
+    }
+
+    private static func makePanel(_ view: NSView) -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false
@@ -856,6 +883,22 @@ final class Bubble {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.contentView = view
+        return panel
+    }
+
+    /// In front, on the Space the user is looking at. 27 November: after the Mac slept with the lid closed
+    /// the bubble came back in no Space at all and typed answers were never seen (see `orderFrontOnEverySpace`).
+    /// If macOS still keeps it nowhere, the window is made again (same view, same place).
+    private func bringFront() {
+        if panel.orderFrontOnEverySpace() { return }
+        let frame = panel.frame
+        panel.orderOut(nil)
+        panel.contentView = nil
+        panel = Self.makePanel(view)
+        panel.setFrame(frame, display: false)
+        panel.alphaValue = 1
+        let ok = panel.orderFrontOnEverySpace()
+        Diagnostics.log("nuvoletta fuori dagli spazi di macOS: finestra rifatta (\(ok ? "ora visibile" : "ancora invisibile"))")
     }
 
     private var shownID: UUID?
@@ -889,14 +932,14 @@ final class Bubble {
             started = t - CGFloat(typed) / 38
             side = nil
             panel.alphaValue = 1
-            panel.orderFrontRegardless()
+            bringFront()
         } else if id != shownID || !panel.isVisible {
             shownID = id
             typed = 0
             side = nil
             started = t
             panel.alphaValue = 1
-            panel.orderFrontRegardless()
+            bringFront()
         } else if clean == full {
             return
         } else {
@@ -1006,5 +1049,5 @@ final class Bubble {
         return typing
     }
 }
-
+#endif
 }

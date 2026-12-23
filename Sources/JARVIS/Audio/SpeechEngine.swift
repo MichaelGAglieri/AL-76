@@ -1,5 +1,6 @@
 import AVFoundation
 import NaturalLanguage
+import ObjCGuard
 import os
 
 /// Speech synthesis. By default it uses the Kokoro neural voice (Lewis in English, Nicola
@@ -163,7 +164,7 @@ final class SpeechEngine: NSObject, AVSpeechSynthesizerDelegate {
             return
         }
         if neuralActive {
-            startEngine()
+            if phoneRoute == nil { startEngine() }   // the iPhone's answers never use the speakers
             if kokoroQueue.isEmpty, !synthesizing, let clip = clips[clipKey(spoken, actual)] {
                 play(clip, language: actual, generation: generation)
             } else {
@@ -221,15 +222,7 @@ final class SpeechEngine: NSObject, AVSpeechSynthesizerDelegate {
             }
             return
         }
-        kokoroPlaying = true
-        pitch.pitch = language == .italian ? italianPitch : kokoroEnglishPitch
-        player.scheduleBuffer(buffer) { [weak self] in
-            DispatchQueue.main.async {
-                guard let self, gen == self.generation else { return }
-                self.utteranceEnded()
-            }
-        }
-        if !player.isPlaying { player.play() }
+        schedule(buffer, language: language, last: true, generation: gen)
     }
 
     private func speakWithApple(_ text: String, language: Language) {
@@ -365,6 +358,16 @@ final class SpeechEngine: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     private func schedule(_ buffer: AVAudioPCMBuffer, language: Language, last: Bool, generation gen: Int = 0) {
+        // No speakers: the sentence counts as said, otherwise JARVIS would stay "speaking" for ever.
+        guard startPlayer() else {
+            if last {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, gen == self.generation else { return }
+                    self.utteranceEnded()
+                }
+            }
+            return
+        }
         kokoroPlaying = true
         pitch.pitch = language == .italian ? italianPitch : kokoroEnglishPitch
         if last {
@@ -377,16 +380,39 @@ final class SpeechEngine: NSObject, AVSpeechSynthesizerDelegate {
         } else {
             player.scheduleBuffer(buffer)
         }
-        if !player.isPlaying { player.play() }
     }
 
     /// Privacy mode: the shared engine is stopped again once JARVIS has finished speaking.
     var stopsEngineWhenSilent = false
 
-    private func startEngine() {
-        guard !engine.isRunning else { return }
-        engine.prepare()
-        try? engine.start()
+    /// After a failed start (each can hold the main thread for seconds) the next pieces do not try again at once.
+    private var outputFailed = Date.distantPast
+
+    @discardableResult
+    private func startEngine() -> Bool {
+        guard !engine.isRunning else { return true }
+        guard !SystemWatch.asleep, Date().timeIntervalSince(outputFailed) > 3 else { return false }
+        var failure: String?
+        let raised = ObjCGuardCatch {
+            engine.prepare()
+            do { try engine.start() } catch { failure = error.localizedDescription }
+        }
+        if let problem = raised?.reason ?? failure {
+            outputFailed = Date()
+            Diagnostics.log("voce      altoparlanti non disponibili: \(problem)")
+        }
+        return engine.isRunning
+    }
+
+    /// Engine and player ready to play. `play()` raises an Objective-C exception when the output has just
+    /// gone: uncaught, it was behind all the crashes with the lid closed (see `ObjCGuard`).
+    private func startPlayer() -> Bool {
+        guard startEngine() else { return false }
+        guard !player.isPlaying else { return true }
+        guard let raised = ObjCGuardCatch({ player.play() }) else { return true }
+        outputFailed = Date()
+        Diagnostics.log("voce      riproduzione non riuscita: \(raised.reason ?? raised.name.rawValue)")
+        return false
     }
 
     func stop() {
@@ -453,7 +479,7 @@ final class SpeechEngine: NSObject, AVSpeechSynthesizerDelegate {
 
     /// Short activation sound, generated on the fly: two rising tones.
     func playChime(rising: Bool = true) {
-        startEngine()
+        guard startPlayer() else { return }
         let sr = format.sampleRate
         let duration = 0.16
         let frames = AVAudioFrameCount(sr * duration)
@@ -475,7 +501,6 @@ final class SpeechEngine: NSObject, AVSpeechSynthesizerDelegate {
                 self.player.stop()
             }
         }
-        if !player.isPlaying { player.play() }
     }
 
     /// Italian or English? Very short or uncertain sentences stay in the expected language.

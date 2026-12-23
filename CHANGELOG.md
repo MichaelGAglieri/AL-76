@@ -3,6 +3,33 @@
 Every version was built, installed and tested on the Mac (and on the iPhone and iPad app when it was
 involved) before moving to the next one. All dates are in 2026.
 
+## 1.30.92 — 15 December
+
+The app quitting by itself with the lid closed, and fewer requests sent to the AI.
+
+- **No more crashes with the lid closed.** From 8 to 14 December AL-76 went down eleven times. With the lid closed macOS wakes the Mac for a few seconds now and then, and AL-76 used those moments to say a queued alert (print finished, battery, study summary) with the audio hardware off: the audio engine hung, then raised an exception. Sometimes the app died at once; other times AppKit swallowed the exception, the Swift runtime was left in a wrong state and the robot's timer brought everything down a moment later. Now, while the Mac sleeps, AL-76 neither speaks nor touches the audio: alerts and finished timers wait for the real wake, and the microphone reconnects then.
+- **Audio exceptions no longer stop the app.** A small Objective-C module (`ObjCGuard`) catches them where they are raised and `diagnostica.log` gets the reason. Without speakers a sentence counts as said, instead of leaving AL-76 "speaking" for ever.
+- **Without AI first** (Settings › Cervello, on). News, morning briefing, "buongiorno" and opening files need no model even with the AI on. The news are the headlines of the Italian sites; when there are only English ones the AI still translates them.
+- **New sentences without a model:** a session's report, also together with stopping it; stopping and deleting the session in progress; a session begun earlier; study already done, by length or by start and end time; how one subject is going; a weekly goal; the subjects still to pass; finding files by name; "leggi le mail importanti"; "ricomincio a studiare"; a lone "no".
+- **"Mettimi una sveglia per le 7"** creates a reminder at that time and says clearly that it is not the Clock's alarm.
+- **Fixed:** "interrompi la sessione di fisica ed eliminala" stopped the session without deleting it.
+- **Fixed: the local core never answered.** The instructions and the tools alone had outgrown its context, so Ollama refused every request; the context is now 24,576 tokens. The reason for a failed answer, local or cloud, now goes into `diagnostica.log`.
+
+The iPhone and iPad app (tried on the simulator, not on real devices yet):
+
+- **It works alone, without the Mac.** It understands the fixed commands with the Mac's own code and answers with iOS's voice: calendar, reminders, timers, real alarms, weather, news, searches, study, flashcards, university, music, directions, messages, calls, photos. The Mac, when connected, is still there for files, mail, printer, TV and robot.
+- **An AI of your choice.** Apple Intelligence on the device, or Claude, ChatGPT or Gemini with your own API key, kept in the Keychain.
+- **The robottino instead of the sphere**, its flames always blue, and the same icon as the Mac. The 3D model is copied from the Mac at build time and is not in the repository: without it the sphere stays.
+
+## 1.30.91 — 27 November
+
+Fixes for typing to Al without being able to hear him.
+
+- **The robot's speech bubble no longer appeared.** After the Mac slept with the lid closed, the bubble's window came back in no macOS Space: AppKit counted it as shown, but it was drawn nowhere, so typed answers were never seen. The robot and the writing bar were fine because they set their Space behaviour again whenever they appear. The bubble and the sign now do the same; if macOS still keeps the bubble out, its window is rebuilt and `diagnostica.log` says so.
+- **The writing bar (⌃⌥T) went briefly off screen.** After reopening the lid it stayed where macOS had moved it until the robot moved. It now goes back to its place when displays change or wake, or the Space changes, and it resets its Space behaviour when opened.
+- **Robot hidden, answer under the bar.** Over a full-screen app the robot hides, and its bubble with it: the typed answer now shows under the bar, as with the satellite.
+- New file: `HUD/WindowSpaces.swift` (`orderFrontOnEverySpace`).
+
 ## 1.30.90 — 26 November
 
 The robottino's extras (user request: "chicche fighe"), each with its own switch in the new **Settings › Robottino** page.

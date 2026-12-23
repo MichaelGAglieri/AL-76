@@ -73,8 +73,7 @@ enum NewsFeed {
         guard let data = try? Data(contentsOf: givenURL) else { return [] }
         return (try? JSONDecoder().decode([Given].self, from: data)) ?? []
     }()
-    private static let givenURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/JARVIS/notizie_date.json")
+    private static let givenURL = JarvisConfig.directory.appendingPathComponent("notizie_date.json")
 
     /// How long a news item given stays "already told".
     private static let memory: TimeInterval = 4 * 24 * 3600

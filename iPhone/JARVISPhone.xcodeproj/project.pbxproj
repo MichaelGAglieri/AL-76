@@ -9,6 +9,26 @@
 /* Begin PBXBuildFile section */
 		A1000000000000000000B001 /* PhoneLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F001 /* PhoneLink.swift */; };
 		A1000000000000000000B002 /* Reactor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F002 /* Reactor.swift */; };
+		A1000000000000000000B101 /* ToolArguments.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F101 /* ToolArguments.swift */; };
+		A1000000000000000000B102 /* WakeVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F102 /* WakeVerifier.swift */; };
+		A1000000000000000000B103 /* Security.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F103 /* Security.swift */; };
+		A1000000000000000000B104 /* PhraseDictionary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F104 /* PhraseDictionary.swift */; };
+		A1000000000000000000B105 /* InstantCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F105 /* InstantCommand.swift */; };
+		A1000000000000000000B106 /* DirectCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F106 /* DirectCommand.swift */; };
+		A1000000000000000000B107 /* DirectCommand+Study.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F107 /* DirectCommand+Study.swift */; };
+		A1000000000000000000B108 /* KnownCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F108 /* KnownCommands.swift */; };
+		A1000000000000000000B109 /* ActivityTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F109 /* ActivityTracker.swift */; };
+		A1000000000000000000B10A /* StudyPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F10A /* StudyPlan.swift */; };
+		A1000000000000000000B10B /* Flashcards.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F10B /* Flashcards.swift */; };
+		A1000000000000000000B10C /* MemoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F10C /* MemoryStore.swift */; };
+		A1000000000000000000B10D /* CalendarActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F10D /* CalendarActions.swift */; };
+		A1000000000000000000B10E /* WebActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F10E /* WebActions.swift */; };
+		A1000000000000000000B10F /* NewsFeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F10F /* NewsFeed.swift */; };
+		A1000000000000000000B110 /* UniversityClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F110 /* UniversityClient.swift */; };
+		A1000000000000000000B111 /* Booklet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F111 /* Booklet.swift */; };
+		A1000000000000000000B112 /* RobotKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F112 /* RobotKit.swift */; };
+		A1000000000000000000B113 /* RobotExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F113 /* RobotExtras.swift */; };
+		A1000000000000000000B114 /* RobotGLTF.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F114 /* RobotGLTF.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -16,6 +36,26 @@
 		A1000000000000000000F002 /* Reactor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Reactor.swift; path = ../Sources/JARVIS/HUD/Reactor.swift; sourceTree = SOURCE_ROOT; };
 		A1000000000000000000F003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = SOURCE_ROOT; };
 		A1000000000000000000F010 /* JARVIS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = JARVIS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000F101 /* ToolArguments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ToolArguments.swift; path = ../Sources/JARVIS/Core/ToolArguments.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F102 /* WakeVerifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WakeVerifier.swift; path = ../Sources/JARVIS/Core/WakeVerifier.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F103 /* Security.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Security.swift; path = ../Sources/JARVIS/Core/Security.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F104 /* PhraseDictionary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PhraseDictionary.swift; path = ../Sources/JARVIS/Core/PhraseDictionary.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F105 /* InstantCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = InstantCommand.swift; path = ../Sources/JARVIS/Core/InstantCommand.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F106 /* DirectCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DirectCommand.swift; path = ../Sources/JARVIS/Core/DirectCommand.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F107 /* DirectCommand+Study.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DirectCommand+Study.swift"; path = "../Sources/JARVIS/Core/DirectCommand+Study.swift"; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F108 /* KnownCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = KnownCommands.swift; path = ../Sources/JARVIS/Core/KnownCommands.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F109 /* ActivityTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ActivityTracker.swift; path = ../Sources/JARVIS/Personal/ActivityTracker.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F10A /* StudyPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StudyPlan.swift; path = ../Sources/JARVIS/Personal/StudyPlan.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F10B /* Flashcards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Flashcards.swift; path = ../Sources/JARVIS/Personal/Flashcards.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F10C /* MemoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MemoryStore.swift; path = ../Sources/JARVIS/Personal/MemoryStore.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F10D /* CalendarActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalendarActions.swift; path = ../Sources/JARVIS/Actions/CalendarActions.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F10E /* WebActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = WebActions.swift; path = ../Sources/JARVIS/Actions/WebActions.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F10F /* NewsFeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NewsFeed.swift; path = ../Sources/JARVIS/Actions/NewsFeed.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F110 /* UniversityClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = UniversityClient.swift; path = ../Sources/JARVIS/Actions/UniversityClient.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F111 /* Booklet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Booklet.swift; path = ../Sources/JARVIS/Actions/Booklet.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F112 /* RobotKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RobotKit.swift; path = ../Sources/JARVIS/HUD/Robot/RobotKit.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F113 /* RobotExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RobotExtras.swift; path = ../Sources/JARVIS/HUD/Robot/RobotExtras.swift; sourceTree = SOURCE_ROOT; };
+		A1000000000000000000F114 /* RobotGLTF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RobotGLTF.swift; path = ../Sources/JARVIS/HUD/Robot/RobotGLTF.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -48,6 +88,26 @@
 			children = (
 				A1000000000000000000F001 /* PhoneLink.swift */,
 				A1000000000000000000F002 /* Reactor.swift */,
+				A1000000000000000000F101 /* ToolArguments.swift */,
+				A1000000000000000000F102 /* WakeVerifier.swift */,
+				A1000000000000000000F103 /* Security.swift */,
+				A1000000000000000000F104 /* PhraseDictionary.swift */,
+				A1000000000000000000F105 /* InstantCommand.swift */,
+				A1000000000000000000F106 /* DirectCommand.swift */,
+				A1000000000000000000F107 /* DirectCommand+Study.swift */,
+				A1000000000000000000F108 /* KnownCommands.swift */,
+				A1000000000000000000F109 /* ActivityTracker.swift */,
+				A1000000000000000000F10A /* StudyPlan.swift */,
+				A1000000000000000000F10B /* Flashcards.swift */,
+				A1000000000000000000F10C /* MemoryStore.swift */,
+				A1000000000000000000F10D /* CalendarActions.swift */,
+				A1000000000000000000F10E /* WebActions.swift */,
+				A1000000000000000000F10F /* NewsFeed.swift */,
+				A1000000000000000000F110 /* UniversityClient.swift */,
+				A1000000000000000000F111 /* Booklet.swift */,
+				A1000000000000000000F112 /* RobotKit.swift */,
+				A1000000000000000000F113 /* RobotExtras.swift */,
+				A1000000000000000000F114 /* RobotGLTF.swift */,
 			);
 			name = "Condivisi con il Mac";
 			sourceTree = "<group>";
@@ -70,6 +130,7 @@
 				A1000000000000000000C001 /* Sources */,
 				A1000000000000000000C002 /* Frameworks */,
 				A1000000000000000000C003 /* Resources */,
+				A1000000000000000000C004 /* Modello del robottino */,
 			);
 			buildRules = (
 			);
@@ -127,6 +188,20 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A1000000000000000000C004 /* Modello del robottino */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "Modello del robottino";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The robottino's 3D model is the user's own file: it is copied into the app at build time and never goes into the repository.\nMODEL=\"$HOME/Library/Application Support/JARVIS/Companion\"\nOUT=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Companion\"\nrm -rf \"$OUT\"\nif [ -f \"$MODEL/scene.gltf\" ]; then\n  cp -R \"$MODEL\" \"$OUT\"\n  xattr -cr \"$OUT\"\nelse\n  echo \"warning: robottino model not found, the app will show the sphere\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A1000000000000000000C001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -134,6 +209,26 @@
 			files = (
 				A1000000000000000000B001 /* PhoneLink.swift in Sources */,
 				A1000000000000000000B002 /* Reactor.swift in Sources */,
+				A1000000000000000000B101 /* ToolArguments.swift in Sources */,
+				A1000000000000000000B102 /* WakeVerifier.swift in Sources */,
+				A1000000000000000000B103 /* Security.swift in Sources */,
+				A1000000000000000000B104 /* PhraseDictionary.swift in Sources */,
+				A1000000000000000000B105 /* InstantCommand.swift in Sources */,
+				A1000000000000000000B106 /* DirectCommand.swift in Sources */,
+				A1000000000000000000B107 /* DirectCommand+Study.swift in Sources */,
+				A1000000000000000000B108 /* KnownCommands.swift in Sources */,
+				A1000000000000000000B109 /* ActivityTracker.swift in Sources */,
+				A1000000000000000000B10A /* StudyPlan.swift in Sources */,
+				A1000000000000000000B10B /* Flashcards.swift in Sources */,
+				A1000000000000000000B10C /* MemoryStore.swift in Sources */,
+				A1000000000000000000B10D /* CalendarActions.swift in Sources */,
+				A1000000000000000000B10E /* WebActions.swift in Sources */,
+				A1000000000000000000B10F /* NewsFeed.swift in Sources */,
+				A1000000000000000000B110 /* UniversityClient.swift in Sources */,
+				A1000000000000000000B111 /* Booklet.swift in Sources */,
+				A1000000000000000000B112 /* RobotKit.swift in Sources */,
+				A1000000000000000000B113 /* RobotExtras.swift in Sources */,
+				A1000000000000000000B114 /* RobotGLTF.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -182,6 +277,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "AL-76";
@@ -206,6 +302,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "AL-76";

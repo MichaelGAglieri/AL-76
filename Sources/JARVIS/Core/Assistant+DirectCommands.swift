@@ -301,7 +301,7 @@ extension Assistant {
             let candidates = Self.fileCandidates(found, kind: kind)
             let complete = candidates.filter { Self.nameHasAll(query, $0) }
             let label = kind == "pdf" ? "un PDF" : kind == "slide" ? "delle slide" : kind == "word" ? "un documento Word" : "un file"
-            if config.noAI {
+            if config.noAI || (config.directFirst && !complete.isEmpty) {
                 guard let first = complete.first ?? candidates.first else {
                     result = "Non trovo \(label) che si chiami \(query)."
                     break
@@ -324,8 +324,8 @@ extension Assistant {
             Security.audit("eseguito", tool: "finder_close", arguments: ["all": all], source: tools.currentSource, detail: outcome.ok ? "finestre chiuse" : outcome.err)
             result = outcome.ok ? (all ? "Chiuse le finestre del Finder." : "Chiusa la finestra del Finder.") : "Non riesco a chiudere la finestra del Finder."
         case .briefing:
-            // With Claude the briefing stays his: he tells it better, with the news.
-            guard !cloudAnswers else { return false }
+            // With "Prima senza IA" off and a cloud brain the briefing is the brain's: told better, with the news.
+            guard withoutModel || !cloudAnswers else { return false }
             result = await directBriefing()
         case .startDictation:
             result = startDictation()
@@ -340,14 +340,60 @@ extension Assistant {
             directQuestion = (.reminderText, Date().addingTimeInterval(90))
             result = "Cosa le ricordo, e quando?"
         case .news(let request):
-            // With the AI on the model picks and translates them (most feeds are in English).
-            guard config.noAI else { return false }
+            // The model picks and translates them (most feeds are in English), but takes 10-20 seconds.
+            guard withoutModel else { return false }
             switch request {
             case .latest: result = await tool("news")
             case .more: result = await tool("news", ["more": true])
             case .recap: result = await tool("news", ["recap": true])
             }
+            // Only English ones this time: with the AI on, it translates them.
+            if !config.noAI, let result, DirectCommand.spokenNews(result, more: true).hasPrefix("Ci sono") { return false }
         case .runningApps: result = await tool("list_running_apps")
+        case .report(let text, let stopping):
+            if stopping {
+                guard let open = activity.current?.name else { result = "Non c'è nessuna sessione in corso."; break }
+                guard let stopped = await tool("stop_activity") else { return true }
+                _ = await tool("save_session_report", ["text": text, "name": open])
+                result = (stopped.components(separatedBy: " Now ask").first ?? stopped) + " Resoconto salvato."
+            } else {
+                guard let session = activity.current?.name ?? activity.sessions.last?.name else { result = "Non c'è nessuna sessione a cui aggiungere il resoconto."; break }
+                _ = await tool("save_session_report", ["text": text, "name": session])
+                result = "Resoconto di \(session) salvato."
+            }
+        case .deleteCurrentSession:
+            guard let open = activity.current?.name else { result = "Non c'è nessuna sessione in corso."; break }
+            result = await tool("delete_activity", ["name": open])
+            if case .report = directQuestion?.question { directQuestion = nil }
+        case .startEarlier(let name, let minutes):
+            result = await tool("start_activity", ["name": name, "category": "study", "started_minutes_ago": minutes])
+        case .logStudy(let name, let minutes, let end):
+            var arguments: [String: Any] = ["name": name, "category": "study", "minutes": minutes]
+            if let end { arguments["end_time"] = end.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "it_IT"))) }
+            result = await tool("log_activity", arguments)
+        case .studyGoal(let subject, let hours):
+            result = await tool("set_study_plan", ["subject": subject, "weekly_hours": hours])
+        case .studyOf: result = await tool("study_plan")
+        case .alarm(let date):
+            // The Clock has no way in for other apps: Gemini tried for 137 seconds, key by key (14 December).
+            guard let made = await tool("create_reminder", ["title": "Sveglia", "due": Self.toolDate(date)]) else { return true }
+            result = made.contains("creato")
+                ? "Non posso puntare la sveglia dell'Orologio: ho messo un promemoria, «Sveglia», \(DirectCommand.spokenAlarm(date)). Se deve svegliarsi, usi la sveglia dell'iPhone." : made
+        case .findFiles(let query, let kind):
+            guard let found = await tool("search_files", ["query": query]) else { return true }
+            // The same file in two folders is said once, and of a name with authors and publisher only the start.
+            var names: [String] = []
+            for path in Self.fileCandidates(found, kind: kind) where Self.nameHasAll(query, path) {
+                let name = Self.spokenFileName(path).split(separator: " ").prefix(7).joined(separator: " ")
+                if !names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) { names.append(name) }
+            }
+            if names.isEmpty {
+                guard config.noAI else { return false }
+                result = "Non trovo file che si chiamino \(query)."
+            } else {
+                result = (names.count == 1 ? "Ne ho trovato uno: " : "Ne ho trovati \(names.count): ") + names.prefix(4).joined(separator: "; ")
+                    + (names.count > 4 ? "; e altri \(names.count - 4)." : ".") + " Per aprirlo, dica «apri il file» e il nome."
+            }
         case .battery:
             result = Initiative.battery().map { "La batteria è al \($0.percent) per cento, \($0.onBattery ? "senza alimentatore" : "con l'alimentatore collegato")." }
                 ?? "Non riesco a leggere la batteria."
@@ -389,7 +435,7 @@ extension Assistant {
     func runProtocol(_ command: String, language lang: Language) async -> Bool {
         guard let (item, rest) = Protocols.match(command) else { return false }
         // "Buongiorno" with no Claude: the briefing made here, at once, instead of waiting for Gemma.
-        if item.name == "buongiorno", !cloudAnswers {
+        if item.name == "buongiorno", withoutModel || !cloudAnswers {
             Diagnostics.log("protocollo buongiorno senza modello")
             tools.currentLanguage = lang
             let text = await directBriefing()

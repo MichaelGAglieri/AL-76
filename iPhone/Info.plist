@@ -9,9 +9,9 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Serve per trovare AL-76 sul tuo Mac nella rete di casa.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Mentre tieni premuto il pulsante, la tua voce va ad AL-76 sul Mac.</string>
+	<string>Serve per parlare con AL-76. La voce viene trascritta su questo dispositivo.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Serve per sentire «Ehi Al». Il riconoscimento avviene su questo dispositivo.</string>
+	<string>Serve per capire quello che dici e per sentire «Ehi Al». AL-76 chiede sempre il riconoscimento su questo dispositivo.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
@@ -28,6 +28,18 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Solo tu puoi aprire AL-76 da qui.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Serve solo per inquadrare il codice QR di abbinamento.</string>
+	<string>Serve per far vedere qualcosa ad AL-76 e per inquadrare il codice QR del Mac.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>AL-76 legge i tuoi impegni e ne aggiunge quando glielo chiedi.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>AL-76 legge i tuoi promemoria e ne crea quando glielo chiedi.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Serve solo per il meteo di dove sei, con una posizione approssimata.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Serve per trovare il numero o la mail di chi vuoi chiamare o a cui vuoi scrivere.</string>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Serve per far partire e fermare la musica.</string>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>AL-76 punta le sveglie che gli chiedi.</string>
 </dict>
 </plist>

@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import ObjCGuard
 import os
 
 /// A single audio engine for the microphone and JARVIS's voice: macOS echo
@@ -106,6 +107,12 @@ final class AudioInput {
             self.forceNextRebuild = true
             self.scheduleRebuild("coperchio cambiato")
         }
+        wakeObserver = NotificationCenter.default.addObserver(forName: SystemWatch.woke, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.rebuildAtWake else { return }
+            self.rebuildAtWake = false
+            self.forceNextRebuild = true
+            self.scheduleRebuild("risveglio")
+        }
         for selector in Self.defaultDevices {
             var address = Self.address(selector)
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main, listener)
@@ -126,6 +133,9 @@ final class AudioInput {
         configObserver = nil
         if let lidObserver { NotificationCenter.default.removeObserver(lidObserver) }
         lidObserver = nil
+        if let wakeObserver { NotificationCenter.default.removeObserver(wakeObserver) }
+        wakeObserver = nil
+        rebuildAtWake = false
         if let deviceListener {
             for selector in Self.defaultDevices {
                 var address = Self.address(selector)
@@ -168,6 +178,12 @@ final class AudioInput {
     private func rebuild(_ reason: String, force: Bool = false) {
         guard wanted else { return }
         pendingRebuild = nil
+        // Asleep (lid closed) the audio hardware is off and starting the engine only blocks: at the wake.
+        guard !SystemWatch.asleep else {
+            if !rebuildAtWake { Diagnostics.log("audio     \(reason): Mac in stop, riaggancio al risveglio") }
+            rebuildAtWake = true
+            return
+        }
         // The change did not stop the engine and the format still matches: nothing to rebuild.
         let input = engine.inputNode
         if !force, engine.isRunning, let mono, input.inputFormat(forBus: 0).sampleRate == mono.sampleRate,
@@ -269,6 +285,9 @@ final class AudioInput {
     }
     private var usingBuiltInInstead = false
     private var lidObserver: NSObjectProtocol?
+    private var wakeObserver: NSObjectProtocol?
+    /// A rebuild was asked for while the Mac slept.
+    private var rebuildAtWake = false
     private var forceNextRebuild = false
 
     private static func defaultInputDevice() -> AudioDeviceID? {
@@ -384,11 +403,20 @@ final class AudioInput {
             // Time to start: afterwards, absolute silence means nothing is arriving.
             lastSound.withLock { $0 = CFAbsoluteTimeGetCurrent() }
             input.removeTap(onBus: 0)
-            input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                self?.convert(buffer)
+            // A device changing at this very moment makes these calls raise instead of returning an error.
+            var failure: Error?
+            let raised = ObjCGuardCatch {
+                input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                    self?.convert(buffer)
+                }
+                engine.prepare()
+                do { try engine.start() } catch { failure = error }
             }
-            engine.prepare()
-            try engine.start()
+            if let raised {
+                Diagnostics.log("audio     microfono non avviato: \(raised.reason ?? raised.name.rawValue)")
+                throw JarvisError.noMicrophone
+            }
+            if let failure { throw failure }
             Diagnostics.log("audio     microfono \(format.channelCount) canali a \(Int(format.sampleRate)) Hz, cancellazione eco \(processVoice ? "attiva" : "spenta")")
             return
         }

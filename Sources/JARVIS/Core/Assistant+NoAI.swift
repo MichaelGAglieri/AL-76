@@ -7,6 +7,9 @@ import Foundation
 /// Part of Assistant (Assistant.swift holds the state).
 extension Assistant {
     /// A cloud brain answers: chosen, online and the AI not switched off.
+    /// News, briefing and files without a model: always with the AI off, by choice with it on.
+    var withoutModel: Bool { config.noAI || config.directFirst }
+
     var cloudAnswers: Bool { brain.isCloud && online && !config.noAI }
 
     /// Impostazioni › Cervello, the menu or "disattiva l'IA" / "riattiva l'IA".

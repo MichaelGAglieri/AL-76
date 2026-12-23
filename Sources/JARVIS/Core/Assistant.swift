@@ -1050,7 +1050,8 @@ final class Assistant: ObservableObject {
             guard let self else { return false }
             // Not while dictating either: his answer would be written into the brainstorming.
             // Privacy mode no longer silences alerts (15 November: four printer alerts lost while it was on).
-            return state == .idle && pending == nil && !generating && !checkingWake && !voiceEnrollment.isActive && !dictation.isActive
+            // Nor with the Mac asleep (1.30.92): alerts wait in the queue for the real wake.
+            return !SystemWatch.asleep && state == .idle && pending == nil && !generating && !checkingWake && !voiceEnrollment.isActive && !dictation.isActive
         }
         initiative.privacy = { [weak self] in self?.privacyMode ?? false }
         initiative.lastHeard = { [weak self] in self?.lastHeardFromUser ?? .distantPast }
@@ -1130,6 +1131,10 @@ final class Assistant: ObservableObject {
         tools.appControlEnabled = config.appControl
         applyAbilities(config)
         initiative.start()
+        // Back at the Mac: what waited while it slept, once the microphone and the speakers are ready again.
+        NotificationCenter.default.addObserver(forName: SystemWatch.woke, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4) { self?.initiative.becameIdle() }
+        }
         notesIndex.start()
         setUpPhoneBridge()
     }
@@ -1538,6 +1543,13 @@ final class Assistant: ObservableObject {
         case .none: break
         }
         if await runKnownCommand(command, alternative: alternative, language: lang) { return }
+        // "No, grazie" to something the model had offered: it needs no model to be understood (1.30.92).
+        if lang == .italian, ["no", "no grazie", "niente", "no niente", "lascia stare", "lascia perdere"].contains(DirectCommand.clean(command)) {
+            RequestLog.shared.record(said, .direct)
+            turns.append([["role": "user", "content": command], ["role": "assistant", "content": "Va bene."]])
+            say("Va bene.", language: lang)
+            return
+        }
         if config.noAI {
             await answerWithoutAI(command, language: lang)
             return

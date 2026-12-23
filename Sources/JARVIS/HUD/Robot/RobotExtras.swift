@@ -4,7 +4,11 @@
 // clothes for the weather (umbrella, sunglasses, scarf) and two poles for the sign it carries with an alert.
 // Every piece is built once, hidden, and shown by `Wardrobe.update`; each one can be switched off in
 // Impostazioni › Robottino.
+#if os(macOS)
 import AppKit
+#else
+import UIKit   // the iPhone app shares this file: NSColor and NSFont come from iPhone/JARVISPhone/RobotShim.swift
+#endif
 import SceneKit
 
 extension RobotKit {
@@ -466,6 +470,8 @@ final class Wardrobe {
 
 // MARK: - The sign
 
+#if os(macOS)
+
 /// The alert's sign: a cardboard board with the text, held up on the two poles. A window of its own (like the
 /// speech bubble), placed every frame on the tops of the poles.
 final class SignPanel {
@@ -502,7 +508,8 @@ final class SignPanel {
             panel.setFrame(frame, display: false)
             view.frame = NSRect(origin: .zero, size: frame.size)
         }
-        if !panel.isVisible { panel.orderFrontRegardless() }
+        // The same care as the speech bubble: after a sleep it could come back in no Space (27 November).
+        if !panel.isVisible { panel.orderFrontOnEverySpace() }
     }
 
     func hide() { if panel.isVisible { panel.orderOut(nil) } }
@@ -539,4 +546,5 @@ final class SignView: NSView {
                                 options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attributes)
     }
 }
+#endif
 }

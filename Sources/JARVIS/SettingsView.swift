@@ -205,6 +205,11 @@ struct SettingsView: View {
                     }))
                 Caption("Spenta l'IA, AL-76 non usa nessun modello, né Claude, ChatGPT o Gemini né Gemma sul Mac: fa solo i comandi che conosce (app, volume, timer, sessioni, mail, calendario, promemoria, meteo, musica, cartelle, stampante, TV…). Una richiesta composta («apri Safari e metti un timer») la divide e fa le parti che conosce; per il resto dice che non può e suggerisce i comandi più vicini. Udito, voce e impronta vocale restano. A voce: «disattiva l'IA» · «riattiva l'IA». Le richieste rimaste senza risposta si vedono nella Plancia › Stato.")
             }
+            Section("Prima senza IA") {
+                Toggle("Se sa farlo da solo, AL-76 non chiede all'IA", isOn: $draft.directFirst)
+                    .disabled(assistant.config.noAI)
+                Caption("Notizie, briefing del mattino e apertura dei file partono subito, senza aspettare Claude, ChatGPT o Gemini. In cambio le notizie sono solo i titoli dei siti italiani, senza riassunto né traduzione, e il briefing è più asciutto. Spento, queste tre cose le racconta l'IA. Per averle raccontate dall'IA una volta sola: «riassumimi le notizie».")
+            }
             Section("Cervello in uso") {
                 BrainPicker(selection: Binding(get: { assistant.brain.rawValue },
                                                set: { assistant.setBrain(Assistant.Brain(rawValue: $0) ?? .local) }))

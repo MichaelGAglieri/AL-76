@@ -1,6 +1,7 @@
 import AppKit
 import IOKit
 import IOKit.ps
+import os
 
 /// What happened to the Mac while JARVIS was open, in `sistema.log`.
 ///
@@ -14,6 +15,24 @@ import IOKit.ps
 final class SystemWatch {
     static let shared = SystemWatch()
     static let lidChanged = Notification.Name("jarvis.lidChanged")
+    /// The Mac is really awake again (not one of the short wakes with the lid closed).
+    static let woke = Notification.Name("jarvis.woke")
+
+    /// Between "Mac in stop" and the real wake. With the lid closed macOS wakes the Mac for a few seconds
+    /// every few minutes (mail, network) without telling apps, and JARVIS runs in those moments: nobody is
+    /// there and the audio hardware is off. Speaking then froze the main thread for seconds and crashed the
+    /// app (eleven times from 8 to 14 December). So while this is true nothing is said and no audio starts.
+    static var asleep: Bool { sleeping.withLock { $0 } }
+    private static let sleeping = OSAllocatedUnfairLock(initialState: false)
+
+    static func setAsleep(_ value: Bool) {
+        let changed = sleeping.withLock { state in
+            defer { state = value }
+            return state != value
+        }
+        guard changed, !value else { return }
+        DispatchQueue.main.async { NotificationCenter.default.post(name: woke, object: nil) }
+    }
 
     private let queue = DispatchQueue(label: "jarvis.systemwatch", qos: .utility)
     private var timer: DispatchSourceTimer?
@@ -41,6 +60,8 @@ final class SystemWatch {
         for (name, text) in events {
             center.addObserver(forName: name, object: nil, queue: nil) { _ in
                 if name == NSWorkspace.didWakeNotification { Self.lastWake = Date() }
+                if name == NSWorkspace.willSleepNotification { Self.setAsleep(true) }
+                if name == NSWorkspace.didWakeNotification || name == NSWorkspace.screensDidWakeNotification { Self.setAsleep(false) }
                 Diagnostics.logSystem(text)
             }
         }

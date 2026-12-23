@@ -180,6 +180,6 @@ final class QuickMenuCatcher: NSView {
     override func mouseDown(with event: NSEvent) { pop(event) }
 
     private func pop(_ event: NSEvent) {
-        MainActor.assumeIsolated { NSMenu.popUpContextMenu(QuickMenu.make(), with: event, for: self) }
+        onMainThread { NSMenu.popUpContextMenu(QuickMenu.make(), with: event, for: self) }
     }
 }

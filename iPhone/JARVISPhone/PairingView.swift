@@ -11,8 +11,12 @@ struct PairingView: View {
     @State private var confirmForget = false
 
     var body: some View {
-        NavigationStack {
+        Group {
             Form {
+                Section {
+                    Text("Non è obbligatorio: senza il Mac AL-76 fa da solo. Con il Mac collegato può anche usare file, mail, app, stampante, TV e mostrarti lo schermo.")
+                        .font(.subheadline)
+                }
                 Section {
                     Text("Sul Mac apri le Impostazioni di AL-76, sezione iPhone: accendi il collegamento, premi Salva e mostra il codice.")
                         .font(.subheadline)
@@ -34,11 +38,6 @@ struct PairingView: View {
                 }
                 if assistant.isPaired {
                     Section {
-                        Toggle("Ascolta «Ehi Al»", isOn: $assistant.earEnabled)
-                    } footer: {
-                        Text("Solo con l'app aperta. Lo schermo resta acceso e il riconoscimento avviene qui: la voce parte per il Mac solo dopo il suono.")
-                    }
-                    Section {
                         if confirmForget {
                             Text("Per ricollegarti servirà di nuovo il codice.").font(.subheadline)
                             Button("Dimentica", role: .destructive) {
@@ -52,13 +51,8 @@ struct PairingView: View {
                     }
                 }
             }
-            .navigationTitle("Abbinamento")
+            .navigationTitle("Collegamento al Mac")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Chiudi") { dismiss() }
-                }
-            }
             .onAppear {
                 host = assistant.host
                 #if targetEnvironment(simulator)

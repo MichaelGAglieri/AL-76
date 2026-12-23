@@ -4,6 +4,7 @@ import AVFoundation
 final class PhoneAudio {
     private let levels: AudioLevels
     private let muted: Bool
+    var isMuted: Bool { muted }
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private let playback = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!

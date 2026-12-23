@@ -43,6 +43,14 @@ extension Assistant {
             guard let text = Security.unwrapDeveloperMessage(note.object) else { return }
             Thread.sleep(forTimeInterval: min(Double(text) ?? 7, 30))
         }
+        // The Mac asleep, without closing the lid: "on <alert>" queues an alert that must wait, "off" wakes.
+        center.addObserver(forName: .init(jarvisBundleID + ".debug.sleep"), object: nil, queue: .main) { [weak self] note in
+            guard let text = Security.unwrapDeveloperMessage(note.object) else { return }
+            SystemWatch.setAsleep(text.hasPrefix("on"))
+            let alert = text.dropFirst(3)
+            guard text.hasPrefix("on"), !alert.isEmpty else { return }
+            Task { @MainActor in self?.initiative.alert(id: "prova/\(UUID().uuidString)", text: String(alert)) }
+        }
         // "Sta ancora studiando?" at once, without the hour of waiting.
         center.addObserver(forName: .init(jarvisBundleID + ".debug.studycheck"), object: nil, queue: .main) { [weak self] note in
             guard Security.unwrapDeveloperMessage(note.object) != nil else { return }

@@ -4,7 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject var assistant: Assistant
     @State private var draft = ""
-    @State private var showPairing = false
+    @State private var showSettings = false
     @State private var isWide = false
     @State private var barOpen = false
     @State private var showLastWords = true
@@ -24,26 +24,9 @@ struct ContentView: View {
             HUD.background.ignoresSafeArea()
             VStack(spacing: 0) {
                 header
-                if assistant.isPaired {
-                    conversationArea
-                    if assistant.link == .elsewhere {
-                        Button("Usa qui") { assistant.takeOver() }
-                            .font(font(20))
-                            .buttonStyle(.borderedProminent)
-                            .tint(HUD.deep)
-                            .frame(height: 56)
-                    } else {
-                        inputBar
-                            .frame(maxWidth: 720)
-                    }
-                } else {
-                    Spacer()
-                    Button("Abbina al Mac") { showPairing = true }
-                        .font(font(20))
-                        .buttonStyle(.borderedProminent)
-                        .tint(HUD.deep)
-                    Spacer()
-                }
+                conversationArea
+                inputBar
+                    .frame(maxWidth: 720)
             }
             .padding(.horizontal, 16)
         }
@@ -64,11 +47,8 @@ struct ContentView: View {
                 AppOrientation.set(allowed: .portrait, go: .portrait)
             }
         }
-        .sheet(isPresented: $showPairing) {
-            PairingView(assistant: assistant)
-        }
-        .onAppear {
-            if !assistant.isPaired { showPairing = true }
+        .sheet(isPresented: $showSettings) {
+            PhoneSettings(assistant: assistant)
         }
     }
 
@@ -178,8 +158,6 @@ struct ContentView: View {
                     .accessibilityLabel("Tastiera")
                     Spacer(minLength: 0)
                     talkButton
-                        .disabled(!assistant.isConnected)
-                        .opacity(assistant.isConnected ? 1 : 0.45)
                 }
                 .font(.system(size: 18))
                 .foregroundStyle(HUD.cyan)
@@ -312,6 +290,11 @@ struct ContentView: View {
                 .foregroundStyle(HUD.ice.opacity(0.8))
                 .lineLimit(1)
             Spacer()
+            if assistant.link == .elsewhere {
+                Button("Usa qui") { assistant.takeOver() }
+                    .font(font(14))
+                    .tint(HUD.cyan)
+            }
             if assistant.isConnected {
                 Button {
                     assistant.startWatching()
@@ -324,21 +307,21 @@ struct ContentView: View {
                 .accessibilityLabel("Guarda lo schermo del Mac")
             }
             Button {
-                showPairing = true
+                showSettings = true
             } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 18))
                     .foregroundStyle(HUD.cyan)
                     .frame(width: 44, height: 44)
             }
-            .accessibilityLabel("Abbinamento")
+            .accessibilityLabel("Impostazioni")
         }
     }
 
     private var linkText: String {
         switch assistant.link {
-        case .unpaired: return "NON ABBINATO"
-        case .searching: return "CERCO IL MAC"
+        case .unpaired: return "AUTONOMO"
+        case .searching: return "AUTONOMO · CERCO IL MAC"
         case .connected(let name): return name.uppercased()
         case .refused: return "CODICE NON VALIDO"
         case .elsewhere: return "IN USO ALTROVE"
@@ -347,26 +330,35 @@ struct ContentView: View {
 
     private var linkColor: Color {
         switch assistant.link {
-        case .connected: return HUD.cyan
+        case .connected, .unpaired, .searching: return HUD.cyan
         case .refused: return HUD.amber
         default: return HUD.privacy
         }
     }
 
-    /// The reactor sits at the centre of the app, with its state below; words fill the space left at the bottom.
+    /// The robottino stands at the centre of the app, with the state below; words fill the space left at the bottom.
     private var conversationArea: some View {
         GeometryReader { space in
             let side = typing ? min(space.size.width * 0.4, 130) : min(space.size.width * 0.9, space.size.height * 0.52, AppOrientation.isPad ? 560 : 350)
             let center = typing ? side / 2 + 6 : space.size.height / 2
             let textTop = center + side / 2 + 34
             ZStack(alignment: .top) {
-                ReactorView(assistant: assistant)
-                    .frame(width: side, height: side)
-                    .contentShape(Rectangle())
-                    .onTapGesture { if assistant.isBusy || assistant.talking { assistant.stop() } }
-                    .accessibilityLabel("Reattore: tocca per fermare AL-76")
-                    .position(x: space.size.width / 2, y: center)
-                Text(assistant.link == .elsewhere ? "IN PAUSA" : assistant.earOn ? "DI' EHI AL" : assistant.state.label.it)
+                Group {
+                    if RobotView.modelURL != nil {
+                        RobotView(assistant: assistant)
+                            // The model leaves air around itself: the view is larger than the place it takes.
+                            .frame(width: side * 1.4, height: side * 1.4)
+                    } else {
+                        // Built without the 3D model: the sphere of before.
+                        ReactorView(assistant: assistant)
+                            .contentShape(Rectangle())
+                            .onTapGesture { if assistant.isBusy || assistant.talking { assistant.stop() } }
+                            .accessibilityLabel("Reattore: tocca per fermare AL-76")
+                    }
+                }
+                .frame(width: side, height: side)
+                .position(x: space.size.width / 2, y: center)
+                Text(assistant.earOn ? "DI' EHI AL" : assistant.state.label.it)
                     .font(font(15))
                     .tracking(3)
                     .foregroundStyle(assistant.state.isError ? HUD.amber : HUD.cyan)
@@ -448,8 +440,6 @@ struct ContentView: View {
             }
         }
         .padding(.vertical, 10)
-        .disabled(!assistant.isConnected)
-        .opacity(assistant.isConnected ? 1 : 0.45)
     }
 
     /// Tap and speak, it stops by itself when you stop. Holding, it stops on release.

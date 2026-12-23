@@ -133,7 +133,7 @@ final class RobotNucleusView: NSView {
             return
         }
         let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.tick() }
+            onMainThread { self?.tick() }
         }
         RunLoop.main.add(t, forMode: .common)   // keeps moving while it is dragged
         timer = t

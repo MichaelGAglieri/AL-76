@@ -19,7 +19,11 @@ final class CalendarActions {
         return remindersGranted
     }
 
+    #if os(macOS)
     private static let noAccess = "Accesso negato: abilita AL-76 in Impostazioni di Sistema › Privacy e sicurezza."
+    #else
+    private static let noAccess = "Accesso negato: abilita AL-76 in Impostazioni › Privacy e sicurezza."
+    #endif
 
     // MARK: Events
 

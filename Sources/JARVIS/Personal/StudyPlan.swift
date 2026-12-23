@@ -158,14 +158,14 @@ final class StudyPlan {
         Security.protect(url)
     }
 
-    static func key(_ name: String) -> String {
+    nonisolated static func key(_ name: String) -> String {
         name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
             .replacingOccurrences(of: #"[^a-z0-9 ]"#, with: " ", options: .regularExpression)
             .split(separator: " ").joined(separator: " ")
     }
 
     /// "Fisica" and "Fisica 1", "Chimica" and "Chimica Organica": one name starts the other, whole words.
-    static func matches(_ a: String, _ b: String) -> Bool {
+    nonisolated static func matches(_ a: String, _ b: String) -> Bool {
         let x = key(a).split(separator: " "), y = key(b).split(separator: " ")
         guard !x.isEmpty, !y.isEmpty else { return false }
         let n = min(x.count, y.count)

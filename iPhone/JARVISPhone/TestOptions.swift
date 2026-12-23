@@ -7,6 +7,8 @@ import Foundation
 @MainActor
 final class TestOptions {
     private(set) var muted = false
+    /// "--test-alone": no Mac and no Face ID, the phone answers by itself.
+    private(set) var alone = false
     private(set) var code: String?
     private(set) var host: String?
     /// Sentences to send one after another, separated by "||", each when the previous one has finished.
@@ -27,6 +29,7 @@ final class TestOptions {
             return a[i + 1]
         }
         muted = a.contains("--muted")
+        alone = a.contains("--test-alone")
         code = value("--test-code")
         host = value("--test-host")
         script = value("--test-text")?.components(separatedBy: "||") ?? []
